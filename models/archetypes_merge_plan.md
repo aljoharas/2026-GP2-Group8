@@ -17,7 +17,8 @@
    Push it first (`git push origin feature/archetype-sim-v2`): `origin` is several commits behind.
 
    *Alternative:* if one PR is preferred, merge `sim-v2` alone. It contains every `player-archetypes` commit.
-3. Don't merge `feature/archetype-v3-real`.
+3. Don't merge `feature/archetype-v3-real`. The experiment is summarised in the
+   model card under "Experiments not adopted".
 
 **Before opening the PRs:** the working tree has your own uncommitted, unrelated changes. Keep them out of both PRs,
 or commit them on their own branch first:

@@ -441,6 +441,23 @@ blend rule changed. The rollback with the new rule is covered by `test_rollback_
 1.0.0's earlier review changes still apply: truncated library sampling, the 8th feature `log_games_played`, RAWG
 trophy denominators, and the tightened trophy fallback.
 
+## Experiments not adopted
+
+These were run, reported and kept on their own branches. None changed the served model.
+
+**v3: clustering real Steam players** (`feature/archetype-v3-real`, `notebooks/v3_real/`)
+- 2,408 real Steam 200k players, with no personas.
+- **The structure is weak.** With simulated completion and trophies added, the best silhouette is 0.215, at k = 4. On
+  the five real features alone it's 0.282, at k = 3.
+- **Only The Main is confirmed**, about 1 SD from its served centre.
+- **Real players split mainly by online share and library size:**
+  - one online game (45%);
+  - a big, varied library (39%);
+  - mostly offline (16%).
+
+**Common finding: online vs offline is the dominant real-world axis.** It separates real Steam players (v3). Any future
+recalibration should treat online share separately, and calibrate on data that looks like Loadout's own users.
+
 ## Limitations
 
 - **Simulated training data.** The archetypes come from personas we designed. The model reproduces their structure,

@@ -1,4 +1,4 @@
-"""v2-core final training (steps 1-3): generator v2 with rules 1-4 (rule 5 off), 500 players per
+"""v2-core final training (steps 1-3): generator v2 with rules 1-4, 500 players per
 persona, seed 42, k = 6, KMeans(n_init=20, random_state=42), same scaler.
 
 k = 6 is adopted by majority across generator seeds: the pre-set k rule picked k = 6 on seeds 0-4
@@ -35,7 +35,7 @@ FAMILY = {"Casual": "Light", "Explorer": "Light", "Competitor": "Committed", "Co
 OUT = L.REPO / "notebooks" / "v2_core_final"
 OUT.mkdir(exist_ok=True)
 FN = L.FN
-CORE = L.sim2.rules_variant(rule5_trophy_hunters={"on": False})
+CORE = L.sim2.rules_variant()
 
 # --build-catalogue: (re)build data/steam_catalogue.csv (+ _matches.csv) from the Kaggle Steam Store
 # Games data/steam.csv with archetype_catalogue, as the original v2 notebook did
@@ -148,7 +148,7 @@ draft = OUT / "archetype_model_v2_core_draft.json"
 names = {j: name_of[j] for j in range(K)}
 L.export_model(run, names, {j: desc_v1[name_of[j]] for j in range(K)}, "2.0.0-draft", draft, stab,
                L.persona_ari(run), extra_training={
-                   "n_per_persona": N, "generator": "archetype_sim_v2, rules 1-4 (rule 5 off): v2-core",
+                   "n_per_persona": N, "generator": "archetype_sim_v2, rules 1-4: v2-core",
                    "k_decision": "k = 6 by majority across generator seeds: the pre-set rule picked 6 on seeds "
                                  "0-4 and 3 on seed 42 (gap 0.0126 vs the 0.01 window); chosen after seeing "
                                  "the seed-42 result",
@@ -181,7 +181,7 @@ for c in final["clusters"]:
 final["clusters"] = [{k: c[k] for k in keys} for c in final["clusters"]]
 t = final["training"]
 t.pop("status", None)
-t["generator"] = "archetype_sim_v2, rules 1-4; rule 5 (trophy hunters) excluded: its 10% share has no source"
+t["generator"] = "archetype_sim_v2, rules 1-4"
 t["k_decision"] = ("k = 6, adopted by majority across seeds after seeing the seed-42 result: the pre-set k rule "
                    "picked k = 6 on generator seeds 0-4 and k = 3 on seed 42 (gap 0.0126 vs the 0.01 window)")
 t["families"] = {"Light": ["Casual", "Explorer"], "Committed": ["Competitor", "Completionist"],

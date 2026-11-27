@@ -126,13 +126,12 @@ def test_generator_is_deterministic_and_v1_default_unchanged():
 
 
 def test_switching_a_rule_off_keeps_the_random_stream():
-    """Common random numbers: rule 5 off changes trophies only, not games or hours."""
+    """Common random numbers: rule 2 off changes trophies only, not games or hours."""
     cal, cat = _calibration(), _catalogue()
     on = v2.generate_players(cal, cat, n_per_persona=10, seed=2)
     off = v2.generate_players(cal, cat, n_per_persona=10, seed=2,
-                              rules=v2.rules_variant(rule5_trophy_hunters={"on": False}))
+                              rules=v2.rules_variant(rule2_trophies_follow_hours={"on": False}))
     for a, b in zip(on, off):
         assert [(g["_appid"], g["hours"], g["completed"]) for g in a["games"]] == \
                [(g["_appid"], g["hours"], g["completed"]) for g in b["games"]]
-    assert not any(p["hunter"] for p in off)
     assert math.isclose(v2.RULES["rule2_trophies_follow_hours"]["story_share_M"], 0.6)

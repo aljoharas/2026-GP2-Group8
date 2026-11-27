@@ -229,7 +229,7 @@ still exists, unchanged, as `version=1`.
   - Popularity: distinct Steam 200k players. 2,460 of 3,600 played titles match (74% of plays, 84% of hours).
 - **Drawable games:** 1,843, the ones with both a length and at least one Steam 200k player.
 - **Lengths vs HowLongToBeat:** the median typical length is 3.8h (7.1h weighted by popularity). That's 24–33% below
-  HowLongToBeat's main-story medians (5h for shorter games, 10.5h for full-price games; Bailey et al.,
+  HowLongToBeat's main-story medians (5h for shorter games, 10.5h for full-price games; Kwak 2022,
   arXiv 2205.15163), because SteamSpy's median includes players who quit early.
 
 **Population:**
@@ -264,14 +264,14 @@ No rule or parameter was tuned on the clusters. All are in `archetype_sim_v2.RUL
 |---|---|---|---|
 | **A. Real games** | The persona's genre rule picks a genre and its P(online) picks online or offline. A game with that genre and flag is drawn, weighted by popularity, never twice per library. When no game is left, the online flag is relaxed first (6.2% of draws), then the genre (0.5%). | weight = Steam 200k players | Steam Store Games + Steam 200k |
 | **Game hours** | A game with ≥ 20 Steam 200k players reads its hours from its *own* Steam 200k distribution at the persona's quantile u, capped at its own 99th percentile. Other games use the global distribution. 55% of draws use the game's own distribution. | ≥ 20 players, cap p99 | Hours depend on the game's length. Drawing them independently of the game made rule 1 inconsistent, e.g. 3h on a 40h RPG for a completionist. |
-| **1. Finishing needs hours** | P(completed) = p · σ((ln r − ln r₀)/s), where r = hours ÷ typical length. | r₀ = √0.75 ≈ 0.87, s ≈ 0.187, so the factor is exactly 5% at r = 0.5 and 95% at r = 1.5 | Logic: you can't finish a game without playing it through. Lengths are from HowLongToBeat (Bailey et al.). |
-| **2. Trophies follow hours** | The share of the list rises linearly to M by the end of the main story (r = 1). The remaining 1 − M rises over the extra E × length hours, which count only on completed games. The result is multiplied by the trophy propensity. 100% only when completed and r ≥ 1 + E. | E = 2, M = 0.6 | E: Bailey et al. report +8.6h after the main story for shorter games and +23.6h for full-price games, about 1.7–2.25× the main story. **M is a design parameter.** |
+| **1. Finishing needs hours** | P(completed) = p · σ((ln r − ln r₀)/s), where r = hours ÷ typical length. | r₀ = √0.75 ≈ 0.87, s ≈ 0.187, so the factor is exactly 5% at r = 0.5 and 95% at r = 1.5 | Logic: you can't finish a game without playing it through. Lengths are from HowLongToBeat (Kwak 2022). |
+| **2. Trophies follow hours** | The share of the list rises linearly to M by the end of the main story (r = 1). The remaining 1 − M rises over the extra E × length hours, which count only on completed games. The result is multiplied by the trophy propensity. 100% only when completed and r ≥ 1 + E. | E = 2, M = 0.6 | E: Kwak (2022) reports +8.6h after the main story for shorter games and +23.6h for full-price games, about 1.7–2.25× the main story. **M is a design parameter.** |
 | **3. Multiplayer-only has no ending** | P(completed) = 0.02, and status is playing or paused. | 0.02 | Logic: live-service games have no ending. The 2% covers campaigns the store categories don't show. |
 | **4. Engagement** | Each player gets a hidden z ~ N(0, 1). It shifts the hours quantile by +0.05·z and active months by +1·z (both clipped to the persona's range), and the completion and trophy propensities by +0.3·z on the logit scale. | 0.05, 1 month, 0.3 | Logic: engaged players play more and also pursue more goals. |
 | ~~5. Trophy hunters~~ | **Excluded from 2.0.0.** | | See below. |
 
 **Why rule 5 is excluded.** Rule 5 made a random 10% of players trophy hunters: on every game with a list, their
-trophy fraction was at least a Beta(4,4) draw. The bimodal trophy-completion pattern in Bailey et al. motivates
+trophy fraction was at least a Beta(4,4) draw. The bimodal trophy-completion pattern in Kwak (2022) motivates
 the idea, but **the 10% share has no empirical source**. With the rule on, those players formed their own 7th
 cluster, so the archetypes depended on a guessed number. Trophy hunters will be re-added only if real data supports
 them, with the share taken from that data.

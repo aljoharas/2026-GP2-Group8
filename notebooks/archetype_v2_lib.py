@@ -258,8 +258,6 @@ def plausibility(players_v2_, rules) -> pd.DataFrame:
          "count": int((g["completed"] & (g["_r"] < 0.3) & ~mp).sum()), "out of": int(((g["_r"] < 0.3) & ~mp).sum())},
         {"check": "100% trophies on an unfinished game", "count": int((full & ~g["completed"]).sum()),
          "out of": int((has_list & ~g["completed"]).sum())},
-        {"check": "100% trophies, hunters' unfinished games", "count": int((full & ~g["completed"] & g["_hunter"]).sum()),
-         "out of": int((has_list & ~g["completed"] & g["_hunter"]).sum())},
         {"check": f"100% trophies with r < 1 + E ({1 + E:g})", "count": int((full & (g["_r"] < 1 + E)).sum()),
          "out of": int((has_list & (g["_r"] < 1 + E)).sum())},
         {"check": "completed multiplayer-only games", "count": done_mp, "out of": n_mp,

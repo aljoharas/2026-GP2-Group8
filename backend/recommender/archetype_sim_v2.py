@@ -1,8 +1,8 @@
 """
 Player Archetypes — simulated player generator v2: real games and dependent features.
 
-Training only. Same personas (archetype_sim.PERSONAS), mix share, truncated
-library-size sampling and per-game hours sampling as v1. What changes:
+Training only. Uses the personas (archetype_sim.PERSONAS), mix share, truncated
+library-size sampling and per-game hours sampling from archetype_sim, plus:
 
   A  every game is a real catalogue game (archetype_catalogue): genres, online
      flag, achievement list size and typical length come from it
@@ -10,11 +10,10 @@ library-size sampling and per-game hours sampling as v1. What changes:
   2  trophies grow with hours, and past the main story only after finishing
   3  multiplayer-only games have no ending
   4  a hidden engagement z moves hours, active months and both propensities together
-  5  10% of players are trophy hunters
 
 Every parameter lives in RULES with its reason and source. Use
 archetype_sim.generate_players(..., version=2, catalogue=...) or generate_players
-below. v1 is untouched and still the default.
+below.
 
 Common random numbers: each player and each game draws the same random numbers
 whichever rules are switched on, so a sensitivity variant differs from v2 only
@@ -48,8 +47,8 @@ RULES = {
     },
     "game_hours": {
         "on": True,
-        "min_players": 20,      # archetype_catalogue.GAME_HOURS_MIN_PLAYERS
-        "cap_quantile": 0.99,   # archetype_catalogue.GAME_HOURS_CAP_QUANTILE
+        "min_players": 20,      # A game's hours come from real Steam 200k players of that game, but only if at least 20 of them have played it. With fewer than 20, the spread of hours isn't reliable, so the hours come from all games combined instead.
+        "cap_quantile": 0.99,   # Hours are capped at that game's 99th percentile. This removes extreme outliers (someone who left a game running for 5,000 hours) without changing normal players.
         "reason": "Hours depend on the game's length: a game with >= 20 Steam 200k players takes "
                   "its hours from its own Steam 200k distribution at the persona's quantile u "
                   "(capped at its own 99th pct), else from the global one. Drawing hours "
@@ -62,7 +61,6 @@ RULES = {
         "r_mid": R_MID, "r_scale": R_SCALE,
         "reason": "You can't finish a game without playing it through: P(completed) < 5% of p "
                   "below half the typical length, >= 95% of p from 1.5x, logistic in ln r between.",
-        "source": "Logic; main-story lengths from HowLongToBeat (Bailey et al., arXiv 2205.15163)",
     },
     "rule2_trophies_follow_hours": {
         "on": True,
@@ -72,7 +70,7 @@ RULES = {
                   "(r = 1); the remaining 1 - M rises over the extra E x length hours, reachable "
                   "only on completed games. Full set only when completed and r >= 1 + E. Scaled "
                   "by the per-game trophy Beta draw.",
-        "source": "E: Bailey et al.: +8.6h after the main story for shorter games, +23.6h for "
+        "source": "E: Kwak (2022, arXiv 2205.15163): +8.6h after the main story for shorter games, +23.6h for "
                   "full-price ones, about 1.7-2.25x the main story -> E = 2. M = 0.6 is a design "
                   "parameter.",
     },
@@ -91,15 +89,6 @@ RULES = {
         "reason": "Engaged players play more and also pursue more goals, so one hidden z ~ N(0,1) "
                   "moves hours, active months and both propensities together, moderately.",
         "source": "Logic",
-    },
-    "rule5_trophy_hunters": {
-        "on": True,
-        "share": 0.10,
-        "floor_beta": (4, 4),
-        "reason": "Some players chase trophies on every game: on every game with a list their "
-                  "trophy fraction is at least a Beta(4,4) draw, even unfinished (never 100%).",
-        "source": "Bailey et al.: trophy completion rates are bimodal, easy trophies attributed "
-                  "to players chasing profile scores",
     },
 }
 
@@ -176,7 +165,7 @@ class Catalogue:
 # --- Generator ------------------------------------------------------------------
 
 def _player_params(name: str, rng: np.random.Generator, calibration: dict) -> dict:
-    """v1's per-player draws (archetype_sim._player_params), same order."""
+    
     p = PERSONAS[name]
     n_fav = rng.integers(p["favourite_genres"][0], p["favourite_genres"][1] + 1)
     return {
@@ -191,7 +180,7 @@ def _player_params(name: str, rng: np.random.Generator, calibration: dict) -> di
 
 def _game(params: dict, player: dict, rng, calibration, catalogue: Catalogue, owned, top_game, rules, log):
     p = PERSONAS[params["name"]]
-    r4, r5 = rules["rule4_engagement"], rules["rule5_trophy_hunters"]
+    r4 = rules["rule4_engagement"]
     z = player["z"] if r4["on"] else 0.0
 
     # Fixed bundle of draws per game (common random numbers)
@@ -199,7 +188,7 @@ def _game(params: dict, player: dict, rng, calibration, catalogue: Catalogue, ow
     first_fav = str(rng.choice(params["favourites"]))
     first_any = str(rng.choice(GENRES))
     t1, t2 = rng.beta(*p["trophy_beta"]), rng.beta(*p["trophy_beta"])
-    hunt_floor = rng.beta(*r5["floor_beta"])
+    rng.beta(4, 4)  # unused; kept so the random stream, and so the trained model, stays the same
 
     # A: a real game, from the persona's genre rule and P(online)
     genre = first_fav if u_fav < p["favourite_share"] else first_any
@@ -209,7 +198,7 @@ def _game(params: dict, player: dict, rng, calibration, catalogue: Catalogue, ow
     log["fallback"][level] += 1
     g = catalogue.records[row]
 
-    # Hours: v1's quantile draw, shifted by engagement and clipped to the persona range,
+    # Hours: the persona's quantile draw, shifted by engagement and clipped to the persona range,
     # read off the game's own Steam 200k distribution when it has one
     low, high = p["top_game_quantiles"] if top_game else p["hours_quantiles"]
     u = low + (high - low) * u_hours
@@ -232,7 +221,7 @@ def _game(params: dict, player: dict, rng, calibration, catalogue: Catalogue, ow
     completed = bool(u_complete < p_done)
     status = "completed" if completed else ("paused" if u_status < 0.5 else "playing")
 
-    # Rules 2 and 5: trophies
+    # Rule 2: trophies
     available = int(g["achievement_count"])
     unlocked = 0
     if available > 0:
@@ -243,12 +232,9 @@ def _game(params: dict, player: dict, rng, calibration, catalogue: Catalogue, ow
             e = r2["extra_ratio_E"]
             fraction = t1 * trophy_progress(r, completed, r2["story_share_M"], e)
             full_allowed = completed and r >= 1 + e
-        else:  # v1: one Beta draw, the larger of two when completed; no gate
+        else:  # rule 2 off: one Beta draw, the larger of two when completed; no gate
             fraction = max(t1, t2) if completed else t1
             full_allowed = True
-        if player["hunter"]:
-            fraction = max(fraction, hunt_floor)
-            full_allowed = full_allowed and completed  # a hunter's partial draw never makes a full set
         unlocked = int(round(fraction * available))
         if not full_allowed:
             unlocked = min(unlocked, available - 1)
@@ -264,7 +250,7 @@ def _game(params: dict, player: dict, rng, calibration, catalogue: Catalogue, ow
         "months": [],
         # Diagnostics only; compute_features ignores extra keys
         "_appid": int(g["appid"]), "_name": g["name"], "_r": r, "_mp_only": mp_only,
-        "_typical_length_h": length, "_hunter": player["hunter"], "_want_online": want_online,
+        "_typical_length_h": length, "_want_online": want_online,
     }
 
 
@@ -274,9 +260,8 @@ def _simulate(sources, weight, rng, calibration, catalogue, rules, log):
 
     # Per-player draws, always made (common random numbers)
     z = float(rng.standard_normal())
-    r5 = rules["rule5_trophy_hunters"]
-    hunter = bool(rng.random() < r5["share"]) and r5["on"]
-    player = {"z": z, "hunter": hunter}
+    rng.random()  # unused; kept so the random stream, and so the trained model, stays the same
+    player = {"z": z}
     r4 = rules["rule4_engagement"]
     zz = z if r4["on"] else 0.0
 
@@ -300,7 +285,7 @@ def _simulate(sources, weight, rng, calibration, catalogue, rules, log):
 def generate_players(calibration: dict, catalogue, n_per_persona: int = 100, mix_share: float = 0.25,
                      seed: int = 42, rules: dict | None = None, log: dict | None = None) -> list[dict]:
     """v2 players, same shape and population layout as archetype_sim.generate_players,
-    plus "z" and "hunter" per player. catalogue is a Catalogue (with game_hours), or
+    plus "z" per player. catalogue is a Catalogue (with game_hours), or
     archetype_catalogue.load_catalogue's DataFrame (then every game uses the global hours).
     log, when given, collects fallback and hours-source counts.
     """

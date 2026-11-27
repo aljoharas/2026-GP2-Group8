@@ -119,7 +119,7 @@ save(fig, "pca.png")
 if "--no-silhouette" in sys.argv:
     sys.exit(0)
 _, cal, CAT, _, _ = L.load_inputs(REPO / "data" / "steam-200k.csv", REPO / "data" / "steam_catalogue.csv")
-core = L.sim2.rules_variant(rule5_trophy_hunters={"on": False})
+core = L.sim2.rules_variant()
 seeds = [42, 0, 1, 2, 3, 4]
 sil = {}
 for s in seeds:

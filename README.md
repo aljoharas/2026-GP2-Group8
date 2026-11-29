@@ -177,6 +177,13 @@ flutter pub get
 flutter run
 ```
 
+By default the app talks to `http://10.0.2.2:3000`, the Android emulator's address for your computer.
+To point it at another backend (for example the deployed one, or your computer's IP from a physical phone):
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://<host>:3000
+```
+
 ## Required Local Files
 
 ```bash
@@ -188,3 +195,26 @@ flutter/android/app/google-services.json
 
 ---
 
+# Deployment (Render)
+
+The backend runs on Render as one Docker service (`Dockerfile`, `start.sh`, `render.yaml`): the Node API is public
+on Render's port, and the Python recommender listens only on `127.0.0.1:8000` inside the same container, so only Node
+can reach it.
+
+1. In Render, choose **New > Blueprint** and select this repository. It reads `render.yaml`.
+2. Enter the secret values when asked (the same keys as `backend/.env`). Set `STEAM_CALLBACK_ORIGIN` to the service's
+   Render URL.
+3. Under the service's **Environment > Secret Files**, add `serviceAccountKey.json` with the Firebase Admin key.
+4. Deploy, then check that `https://<service>.onrender.com/` returns `{"message":"Loadout API is running"}`.
+
+On the free plan the service sleeps after 15 minutes without requests; the first request after that takes about a
+minute.
+
+# Building the APK
+
+```bash
+cd flutter
+flutter build apk --release --dart-define=API_BASE_URL=https://<service>.onrender.com
+```
+
+The APK is written to `flutter/build/app/outputs/flutter-apk/app-release.apk`.

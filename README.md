@@ -1,4 +1,4 @@
-# 2026-GP1-Group8 — loadout
+# 2026-GP2-Group8 — loadout
 
 Combined repository for the loadout project.
 
@@ -64,8 +64,11 @@ loadout addresses this by providing a centralized platform where users can:
 
 ```bash
 .
-├── backend/   Node.js + Express API with Python recommender service
-└── flutter/   Flutter mobile application
+├── backend/     Node.js + Express API with Python recommender service
+├── flutter/     Flutter mobile application
+├── models/      Player archetype model files and model card
+├── notebooks/   Archetype model training and figure scripts
+└── docs/        Archetype documentation and figures
 ```
 
 ---
@@ -75,8 +78,8 @@ loadout addresses this by providing a centralized platform where users can:
 ## 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd 2026-GP1-Group8
+git clone https://github.com/aljoharas/2026-GP2-Group8.git
+cd 2026-GP2-Group8
 ```
 
 ---

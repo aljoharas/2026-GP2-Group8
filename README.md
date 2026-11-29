@@ -195,7 +195,22 @@ flutter/android/app/google-services.json
 
 ---
 
-# Hosting the backend (ngrok)
+# Hosting the backend (Render)
+
+The backend runs on Render as one Docker service (`Dockerfile`, `start.sh`): the Node API is public, and the Python
+recommender listens only on `127.0.0.1:8000` inside the same container, so only Node can reach it.
+
+1. In Render, create a **Web Service** from this repository with **Language: Docker**, branch `main`, the root directory
+   left empty, and the **Free** instance type.
+2. Add the environment variables from `backend/.env` (set `STEAM_CALLBACK_ORIGIN` to the service's Render URL).
+3. Under **Environment > Secret Files**, add `serviceAccountKey.json` with the Firebase Admin key.
+4. Set the health check path to `/`. After deploying, `https://<service>.onrender.com/` returns
+   `{"message":"Loadout API is running"}`.
+
+Free services sleep after 15 minutes without requests. An uptime monitor (e.g. UptimeRobot) requesting `/` every
+10 minutes keeps it awake.
+
+# Alternative: hosting from a local computer (ngrok)
 
 The released APK talks to the backend through a fixed ngrok address, `https://fog-dwindling-entire.ngrok-free.dev`,
 which forwards to the Node API on this computer. The Python recommender stays on `127.0.0.1:8000` and isn't exposed.

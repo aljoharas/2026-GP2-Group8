@@ -195,26 +195,33 @@ flutter/android/app/google-services.json
 
 ---
 
-# Deployment (Render)
+# Hosting the backend (ngrok)
 
-The backend runs on Render as one Docker service (`Dockerfile`, `start.sh`, `render.yaml`): the Node API is public
-on Render's port, and the Python recommender listens only on `127.0.0.1:8000` inside the same container, so only Node
-can reach it.
+The released APK talks to the backend through a fixed ngrok address, `https://fog-dwindling-entire.ngrok-free.dev`,
+which forwards to the Node API on this computer. The Python recommender stays on `127.0.0.1:8000` and isn't exposed.
+The backend computer must stay on, awake and running all three of these while the app is being used:
 
-1. In Render, choose **New > Blueprint** and select this repository. It reads `render.yaml`.
-2. Enter the secret values when asked (the same keys as `backend/.env`). Set `STEAM_CALLBACK_ORIGIN` to the service's
-   Render URL.
-3. Under the service's **Environment > Secret Files**, add `serviceAccountKey.json` with the Firebase Admin key.
-4. Deploy, then check that `https://<service>.onrender.com/` returns `{"message":"Loadout API is running"}`.
+```bash
+# Terminal 1: recommender
+cd backend/recommender && source .venv/bin/activate
+uvicorn main:app --host 127.0.0.1 --port 8000
 
-On the free plan the service sleeps after 15 minutes without requests; the first request after that takes about a
-minute.
+# Terminal 2: Node API
+cd backend && npm start
+
+# Terminal 3: tunnel (needs the ngrok account that owns this domain)
+ngrok http 3000 --url=https://fog-dwindling-entire.ngrok-free.dev
+```
+
+On macOS, `caffeinate -dims` in a fourth terminal keeps the computer from sleeping.
+
+Opening the address in a browser shows ngrok's warning page first; the app's requests aren't affected.
 
 # Building the APK
 
 ```bash
 cd flutter
-flutter build apk --release --dart-define=API_BASE_URL=https://<service>.onrender.com
+flutter build apk --release --dart-define=API_BASE_URL=https://fog-dwindling-entire.ngrok-free.dev
 ```
 
 The APK is written to `flutter/build/app/outputs/flutter-apk/app-release.apk`.

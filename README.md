@@ -177,6 +177,13 @@ flutter pub get
 flutter run
 ```
 
+By default the app talks to `http://10.0.2.2:3000`, the Android emulator's address for your computer.
+To point it at another backend (for example the deployed one, or your computer's IP from a physical phone):
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://<host>:3000
+```
+
 ## Required Local Files
 
 ```bash
@@ -188,3 +195,48 @@ flutter/android/app/google-services.json
 
 ---
 
+# Hosting the backend (Render)
+
+The backend runs on Render as one Docker service (`Dockerfile`, `start.sh`): the Node API is public, and the Python
+recommender listens only on `127.0.0.1:8000` inside the same container, so only Node can reach it.
+
+1. In Render, create a **Web Service** from this repository with **Language: Docker**, branch `main`, the root directory
+   left empty, and the **Free** instance type.
+2. Add the environment variables from `backend/.env` (set `STEAM_CALLBACK_ORIGIN` to the service's Render URL).
+3. Under **Environment > Secret Files**, add `serviceAccountKey.json` with the Firebase Admin key.
+4. Set the health check path to `/`. After deploying, `https://<service>.onrender.com/` returns
+   `{"message":"Loadout API is running"}`.
+
+Free services sleep after 15 minutes without requests. An uptime monitor (e.g. UptimeRobot) requesting `/` every
+10 minutes keeps it awake.
+
+# Alternative: hosting from a local computer (ngrok)
+
+The released APK talks to the backend through a fixed ngrok address, `https://fog-dwindling-entire.ngrok-free.dev`,
+which forwards to the Node API on this computer. The Python recommender stays on `127.0.0.1:8000` and isn't exposed.
+The backend computer must stay on, awake and running all three of these while the app is being used:
+
+```bash
+# Terminal 1: recommender
+cd backend/recommender && source .venv/bin/activate
+uvicorn main:app --host 127.0.0.1 --port 8000
+
+# Terminal 2: Node API
+cd backend && npm start
+
+# Terminal 3: tunnel (needs the ngrok account that owns this domain)
+ngrok http 3000 --url=https://fog-dwindling-entire.ngrok-free.dev
+```
+
+On macOS, `caffeinate -dims` in a fourth terminal keeps the computer from sleeping.
+
+Opening the address in a browser shows ngrok's warning page first; the app's requests aren't affected.
+
+# Building the APK
+
+```bash
+cd flutter
+flutter build apk --release --dart-define=API_BASE_URL=https://fog-dwindling-entire.ngrok-free.dev
+```
+
+The APK is written to `flutter/build/app/outputs/flutter-apk/app-release.apk`.

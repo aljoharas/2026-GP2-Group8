@@ -236,7 +236,7 @@ Opening the address in a browser shows ngrok's warning page first; the app's req
 
 ```bash
 cd flutter
-flutter build apk --release --dart-define=API_BASE_URL=https://fog-dwindling-entire.ngrok-free.dev
+flutter build apk --release --dart-define=API_BASE_URL=https://loadout-bs3e.onrender.com
 ```
 
 The APK is written to `flutter/build/app/outputs/flutter-apk/app-release.apk`.

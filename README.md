@@ -138,22 +138,3 @@ cd backend && npm test                                                      # No
 cd backend/recommender && pip install -r requirements-dev.txt && pytest     # recommender
 cd flutter && flutter test                                                  # Flutter app
 ```
-
----
-
-## Deployment
-
-The backend is hosted on Render at [https://loadout-bs3e.onrender.com](https://loadout-bs3e.onrender.com/) as one
-Docker service (`Dockerfile`, `start.sh`): the Node API is public, and the Python recommender listens only on
-`127.0.0.1:8000` inside the same container, so only Node can reach it.
-
-1. In Render, create a **Web Service** from this repository with **Language: Docker**, branch `main`, the root
-   directory left empty, and the **Free** instance type.
-2. Add the environment variables from `backend/.env`, plus `PORT=10000`. Set `STEAM_CALLBACK_ORIGIN` to the service's
-   Render URL.
-3. Under **Environment > Secret Files**, add `serviceAccountKey.json` with the Firebase Admin key.
-4. Set the health check path to `/`. After deploying, `https://<service>.onrender.com/` returns
-   `{"message":"Loadout API is running"}`.
-
-Free services sleep after 15 minutes without requests. An uptime monitor (e.g. UptimeRobot) requesting `/` every
-10 minutes keeps it awake.

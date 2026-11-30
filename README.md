@@ -33,7 +33,7 @@ loadout brings it together so users can:
 | Backend | Node.js, Express.js |
 | Recommender & analytics | Python, FastAPI, scikit-learn, pandas, NumPy |
 | Database & cloud services | Supabase (PostgreSQL), Firebase Authentication, Firebase Storage, Cloudinary, Render |
-| External APIs | RAWG API, IGDB API, OpenAI API |
+| External APIs | RAWG API, IGDB API, Steam Web API, OpenAI API |
 | Development tools | GitHub, Visual Studio Code, Android Studio |
 
 ## Project structure
